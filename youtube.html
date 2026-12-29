@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>YouTubeを見る | rioweb</title>
+<meta name="description" content="riowebでYouTube動画を見るページ。動画リンクを貼るだけで再生できます。">
+<meta name="theme-color" content="#0f0f0f">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; min-height: 100dvh; background: #0f0f0f; color: #f1f1f1;
+    font-family: "Hiragino Sans", "Noto Sans JP", sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom));
+  }
+  .app { max-width: 960px; margin: 0 auto; }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .logo { background: #ff0033; color: #fff; font-weight: 900; border-radius: 10px; padding: 6px 10px; font-size: 18px; }
+  h1 { font-size: 21px; margin: 0; }
+  .sub { color: #aaa; font-size: 12.5px; margin: 2px 0 0; }
+  .player-wrap {
+    position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000;
+    border-radius: 16px; overflow: hidden; border: 1px solid #2a2a2a;
+  }
+  .player-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .placeholder {
+    position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px;
+    align-items: center; justify-content: center; text-align: center; padding: 20px; color: #bbb;
+  }
+  .placeholder .big { font-size: 52px; }
+  .placeholder p { margin: 0; font-size: 14px; line-height: 1.7; }
+  .bar { display: flex; gap: 8px; margin-top: 14px; }
+  input[type="text"] {
+    flex: 1; min-width: 0; padding: 13px 15px; border-radius: 999px;
+    border: 1px solid #3a3a3a; background: #1a1a1a; color: #fff; font-size: 15px; font-family: inherit; outline: none;
+  }
+  input[type="text"]:focus { border-color: #ff0033; }
+  button {
+    border: none; cursor: pointer; font-family: inherit; font-weight: 800; font-size: 14px;
+    border-radius: 999px; padding: 12px 18px; white-space: nowrap;
+  }
+  .play-btn { background: #ff0033; color: #fff; }
+  .sub-btn { background: #272727; color: #f1f1f1; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .chip { background: #272727; color: #f1f1f1; padding: 8px 14px; font-size: 13px; font-weight: 700; }
+  .chip:active { background: #3d3d3d; }
+  .error { display: none; margin-top: 12px; background: rgba(255,0,51,.13); border: 1px solid rgba(255,0,51,.5);
+    color: #ffb3c2; border-radius: 12px; padding: 11px 14px; font-size: 13.5px; line-height: 1.6; }
+  h2 { font-size: 16px; margin: 24px 0 10px; }
+  .list { display: grid; gap: 8px; }
+  .item {
+    display: flex; align-items: center; gap: 12px; background: #1a1a1a; border: 1px solid #2a2a2a;
+    border-radius: 14px; padding: 8px; cursor: pointer; text-align: left; width: 100%; color: #f1f1f1;
+  }
+  .item img { width: 104px; aspect-ratio: 16/9; object-fit: cover; border-radius: 9px; flex: none; background: #000; }
+  .item .meta { min-width: 0; flex: 1; }
+  .item .vid { font-size: 13px; color: #aaa; word-break: break-all; }
+  .item .now { font-size: 12px; color: #ff5c7a; font-weight: 800; }
+  .del { background: none; color: #888; padding: 8px 10px; font-size: 16px; }
+  .empty { color: #888; font-size: 13px; }
+  .note { color: #777; font-size: 11.5px; line-height: 1.7; margin-top: 22px; }
+  a { color: #6ea8ff; }
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <div class="logo">▶</div>
+    <div>
+      <h1>YouTubeを見る</h1>
+      <p class="sub">rioweb.devs.dev — 動画リンクを貼るだけで再生</p>
+    </div>
+  </header>
+
+  <div class="player-wrap" id="playerWrap">
+    <div class="placeholder" id="placeholder">
+      <div class="big">📺</div>
+      <p>見たい動画のリンクを下に貼って<br>「再生」を押してください</p>
+    </div>
+  </div>
+
+  <div class="bar">
+    <input type="text" id="urlInput" placeholder="YouTubeのリンク、または検索ワード" autocomplete="off" enterkeyhint="go">
+    <button class="play-btn" id="playBtn" type="button">再生</button>
+  </div>
+  <div class="error" id="errorBox"></div>
+
+  <div class="chips" id="chips"></div>
+
+  <h2>最近見た動画</h2>
+  <div class="list" id="historyList"></div>
+
+  <p class="note">
+    検索ワードを入れて「再生」を押すと、YouTubeの検索結果が新しいタブで開きます。見たい動画を開いてリンクをコピーし、ここに貼ればこのページで再生できます。
+    埋め込みが禁止されている動画は、YouTube側の制限でここでは再生できない場合があります。
+  </p>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var KEY = "rioweb-youtube-history-v1";
+  var playerWrap = document.getElementById("playerWrap");
+  var placeholder = document.getElementById("placeholder");
+  var urlInput = document.getElementById("urlInput");
+  var playBtn = document.getElementById("playBtn");
+  var errorBox = document.getElementById("errorBox");
+  var historyList = document.getElementById("historyList");
+  var currentId = null;
+
+  var history = [];
+  try { history = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { history = []; }
+  if (!Array.isArray(history)) history = [];
+
+  function saveHistory() {
+    try { localStorage.setItem(KEY, JSON.stringify(history.slice(0, 20))); } catch (e) {}
+  }
+
+  function showError(msg) {
+    errorBox.textContent = msg;
+    errorBox.style.display = msg ? "block" : "none";
+  }
+
+  // URLやIDから動画IDと再生リストIDを取り出す
+  function parseInput(text) {
+    text = (text || "").trim();
+    if (!text) return null;
+    if (/^[A-Za-z0-9_-]{11}$/.test(text)) return { id: text };
+    var url;
+    try { url = new URL(text.indexOf("http") === 0 ? text : "https://" + text); }
+    catch (e) { return null; }
+    var host = url.hostname.replace(/^www\.|^m\.|^music\./, "");
+    if (host === "youtu.be") {
+      var shortId = url.pathname.split("/")[1] || "";
+      if (/^[A-Za-z0-9_-]{11}$/.test(shortId)) {
+        return { id: shortId, list: url.searchParams.get("list") || null, start: startSeconds(url) };
+      }
+      return null;
+    }
+    if (host === "youtube.com" || host === "youtube-nocookie.com") {
+      var v = url.searchParams.get("v");
+      var parts = url.pathname.split("/").filter(Boolean);
+      var id = null;
+      if (v && /^[A-Za-z0-9_-]{11}$/.test(v)) id = v;
+      else if ((parts[0] === "shorts" || parts[0] === "live" || parts[0] === "embed" || parts[0] === "v") &&
+               parts[1] && /^[A-Za-z0-9_-]{11}$/.test(parts[1])) id = parts[1];
+      var list = url.searchParams.get("list");
+      if (id || list) return { id: id, list: list, start: startSeconds(url) };
+    }
+    return null;
+  }
+
+  function startSeconds(url) {
+    var t = url.searchParams.get("t") || url.searchParams.get("start");
+    if (!t) return null;
+    if (/^\d+$/.test(t)) return parseInt(t, 10);
+    var m = t.match(/(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?/);
+    if (!m) return null;
+    return (parseInt(m[1] || 0, 10) * 3600) + (parseInt(m[2] || 0, 10) * 60) + parseInt(m[3] || 0, 10);
+  }
+
+  function play(parsed, pushHistory) {
+    if (!parsed || (!parsed.id && !parsed.list)) return false;
+    var src;
+    if (parsed.id) {
+      src = "https://www.youtube-nocookie.com/embed/" + parsed.id + "?autoplay=1&rel=0";
+      if (parsed.list) src += "&list=" + encodeURIComponent(parsed.list);
+      if (parsed.start) src += "&start=" + parsed.start;
+    } else {
+      src = "https://www.youtube-nocookie.com/embed/videoseries?list=" +
+            encodeURIComponent(parsed.list) + "&autoplay=1&rel=0";
+    }
+    playerWrap.innerHTML = "";
+    var iframe = document.createElement("iframe");
+    iframe.src = src;
+    iframe.title = "YouTube video player";
+    iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+    iframe.allowFullscreen = true;
+    iframe.referrerPolicy = "strict-origin-when-cross-origin";
+    playerWrap.appendChild(iframe);
+    currentId = parsed.id;
+    showError("");
+    if (pushHistory && parsed.id) {
+      history = history.filter(function (h) { return h.id !== parsed.id; });
+      history.unshift({ id: parsed.id, list: parsed.list || null, at: Date.now() });
+      history = history.slice(0, 20);
+      saveHistory();
+    }
+    renderHistory();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return true;
+  }
+
+  function submit() {
+    var text = urlInput.value.trim();
+    if (!text) { showError("動画リンクか検索ワードを入れてください。"); urlInput.focus(); return; }
+    var parsed = parseInput(text);
+    if (parsed) {
+      play(parsed, true);
+      urlInput.value = "";
+    } else if (/youtube|youtu\.be/i.test(text)) {
+      showError("このリンクからは動画を読み取れませんでした。動画ページのリンクをそのまま貼ってください。");
+    } else {
+      window.open("https://www.youtube.com/results?search_query=" + encodeURIComponent(text), "_blank", "noopener");
+      showError("YouTubeの検索結果を新しいタブで開きました。見たい動画のリンクをコピーして、ここに貼ってください。");
+    }
+  }
+
+  playBtn.addEventListener("click", submit);
+  urlInput.addEventListener("keydown", function (e) { if (e.key === "Enter") submit(); });
+
+  var CATEGORIES = ["音楽", "ゲーム実況", "アニメ", "ニュース", "スポーツ", "料理", "旅行", "勉強"];
+  var chips = document.getElementById("chips");
+  CATEGORIES.forEach(function (word) {
+    var b = document.createElement("button");
+    b.className = "chip";
+    b.type = "button";
+    b.textContent = word;
+    b.addEventListener("click", function () {
+      window.open("https://www.youtube.com/results?search_query=" + encodeURIComponent(word), "_blank", "noopener");
+    });
+    chips.appendChild(b);
+  });
+
+  function renderHistory() {
+    historyList.innerHTML = "";
+    if (!history.length) {
+      var p = document.createElement("p");
+      p.className = "empty";
+      p.textContent = "まだありません。動画を再生するとここに残ります。";
+      historyList.appendChild(p);
+      return;
+    }
+    history.forEach(function (h) {
+      var row = document.createElement("div");
+      row.className = "item";
+      var img = document.createElement("img");
+      img.src = "https://i.ytimg.com/vi/" + h.id + "/hqdefault.jpg";
+      img.alt = "";
+      img.loading = "lazy";
+      var meta = document.createElement("div");
+      meta.className = "meta";
+      if (h.id === currentId) {
+        var now = document.createElement("div");
+        now.className = "now";
+        now.textContent = "▶ 再生中";
+        meta.appendChild(now);
+      }
+      var vid = document.createElement("div");
+      vid.className = "vid";
+      vid.textContent = "youtube.com/watch?v=" + h.id;
+      meta.appendChild(vid);
+      var del = document.createElement("button");
+      del.className = "del";
+      del.type = "button";
+      del.textContent = "✕";
+      del.setAttribute("aria-label", "履歴から消す");
+      del.addEventListener("click", function (e) {
+        e.stopPropagation();
+        history = history.filter(function (x) { return x.id !== h.id; });
+        saveHistory();
+        renderHistory();
+      });
+      row.appendChild(img);
+      row.appendChild(meta);
+      row.appendChild(del);
+      row.addEventListener("click", function () { play({ id: h.id, list: h.list }, true); });
+      historyList.appendChild(row);
+    });
+  }
+
+  renderHistory();
+})();
+</script>
+</body>
+</html>

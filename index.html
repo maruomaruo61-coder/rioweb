@@ -3,318 +3,273 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>顔面偏差値診断 | rioweb</title>
-<meta name="description" content="写真からお楽しみで顔面偏差値を診断します。写真は端末の外に送信されません。">
-<meta name="theme-color" content="#24243e">
+<title>YouTubeを見る | rioweb</title>
+<meta name="description" content="riowebでYouTube動画を見るページ。動画リンクを貼るだけで再生できます。">
+<meta name="theme-color" content="#0f0f0f">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
-    margin: 0; min-height: 100dvh; color: #fff;
+    margin: 0; min-height: 100dvh; background: #0f0f0f; color: #f1f1f1;
     font-family: "Hiragino Sans", "Noto Sans JP", sans-serif;
-    background: linear-gradient(160deg, #0f0c29, #302b63, #24243e);
-    display: flex; justify-content: center;
-    padding: max(22px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+    padding: max(16px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom));
   }
-  .app { width: 100%; max-width: 460px; }
-  h1 { text-align: center; font-size: 27px; margin: 6px 0 4px; letter-spacing: .05em; }
-  .subtitle { text-align: center; font-size: 13px; color: #a5b4fc; margin: 0 0 8px; }
-  .privacy {
-    text-align: center; font-size: 12px; color: #c7d2fe; background: rgba(255,255,255,.07);
-    border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: 9px 12px; margin: 12px 0 18px; line-height: 1.6;
+  .app { max-width: 960px; margin: 0 auto; }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .logo { background: #ff0033; color: #fff; font-weight: 900; border-radius: 10px; padding: 6px 10px; font-size: 18px; }
+  h1 { font-size: 21px; margin: 0; }
+  .sub { color: #aaa; font-size: 12.5px; margin: 2px 0 0; }
+  .player-wrap {
+    position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000;
+    border-radius: 16px; overflow: hidden; border: 1px solid #2a2a2a;
   }
-  label { display: block; font-size: 13px; font-weight: 700; color: #e0e7ff; margin: 16px 0 7px; }
+  .player-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .placeholder {
+    position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px;
+    align-items: center; justify-content: center; text-align: center; padding: 20px; color: #bbb;
+  }
+  .placeholder .big { font-size: 52px; }
+  .placeholder p { margin: 0; font-size: 14px; line-height: 1.7; }
+  .bar { display: flex; gap: 8px; margin-top: 14px; }
   input[type="text"] {
-    width: 100%; padding: 13px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.22);
-    background: rgba(255,255,255,.09); color: #fff; font-size: 16px; font-family: inherit; outline: none;
+    flex: 1; min-width: 0; padding: 13px 15px; border-radius: 999px;
+    border: 1px solid #3a3a3a; background: #1a1a1a; color: #fff; font-size: 15px; font-family: inherit; outline: none;
   }
-  input[type="text"]:focus { border-color: #a78bfa; }
-  .photo-box {
-    border: 2px dashed rgba(165,180,252,.55); border-radius: 18px; min-height: 240px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-    text-align: center; padding: 18px; cursor: pointer; background: rgba(255,255,255,.04); overflow: hidden;
-  }
-  .photo-box .icon { font-size: 44px; }
-  .photo-box .hint { font-size: 13px; color: #c7d2fe; line-height: 1.6; }
-  .photo-box img, .photo-box video { width: 100%; max-height: 380px; object-fit: contain; border-radius: 12px; }
-  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  input[type="text"]:focus { border-color: #ff0033; }
   button {
-    border: none; border-radius: 13px; padding: 14px 10px; font-family: inherit;
-    font-size: 15px; font-weight: 800; cursor: pointer;
+    border: none; cursor: pointer; font-family: inherit; font-weight: 800; font-size: 14px;
+    border-radius: 999px; padding: 12px 18px; white-space: nowrap;
   }
-  .sub-btn { background: rgba(255,255,255,.12); color: #e0e7ff; }
-  .main-btn {
-    width: 100%; margin-top: 16px; color: #fff; font-size: 17px; padding: 16px;
-    background: linear-gradient(135deg, #f472b6, #8b5cf6);
-    box-shadow: 0 10px 24px rgba(139,92,246,.35);
+  .play-btn { background: #ff0033; color: #fff; }
+  .sub-btn { background: #272727; color: #f1f1f1; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .chip { background: #272727; color: #f1f1f1; padding: 8px 14px; font-size: 13px; font-weight: 700; }
+  .chip:active { background: #3d3d3d; }
+  .error { display: none; margin-top: 12px; background: rgba(255,0,51,.13); border: 1px solid rgba(255,0,51,.5);
+    color: #ffb3c2; border-radius: 12px; padding: 11px 14px; font-size: 13.5px; line-height: 1.6; }
+  h2 { font-size: 16px; margin: 24px 0 10px; }
+  .list { display: grid; gap: 8px; }
+  .item {
+    display: flex; align-items: center; gap: 12px; background: #1a1a1a; border: 1px solid #2a2a2a;
+    border-radius: 14px; padding: 8px; cursor: pointer; text-align: left; width: 100%; color: #f1f1f1;
   }
-  .main-btn:disabled { opacity: .45; cursor: default; box-shadow: none; }
-  .error { display: none; margin-top: 14px; background: rgba(239,68,68,.16); border: 1px solid rgba(239,68,68,.45);
-    color: #fecaca; border-radius: 12px; padding: 11px 13px; font-size: 13.5px; line-height: 1.6; }
-  .result { display: none; margin-top: 20px; }
-  .result-card {
-    background: rgba(255,255,255,.08); border-radius: 20px; padding: 24px 20px;
-    border: 1px solid rgba(255,255,255,.12); text-align: center;
-  }
-  .user-name { font-size: 18px; font-weight: 700; color: #fef08a; margin-bottom: 8px; word-break: break-all; }
-  .score-label { font-size: 14px; color: #a5b4fc; }
-  .score-value {
-    font-size: 68px; font-weight: 800; line-height: 1.1;
-    background: linear-gradient(135deg, #fbbf24, #f472b6, #a78bfa);
-    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-  }
-  .score-rank { font-size: 19px; font-weight: 800; color: #fef08a; margin: 6px 0 14px; }
-  .comment { font-size: 14.5px; line-height: 1.65; color: #e0e7ff; padding: 12px;
-    background: rgba(0,0,0,.2); border-radius: 12px; }
-  .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; margin-top: 18px; }
-  .metric-name { font-size: 12px; color: #94a3b8; margin-bottom: 4px; display: flex; justify-content: space-between; }
-  .bar { height: 9px; background: rgba(255,255,255,.13); border-radius: 999px; overflow: hidden; }
-  .fill { height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg,#f472b6,#a78bfa); transition: width .8s ease; }
-  .note { font-size: 11.5px; color: #8b93b8; text-align: center; margin-top: 18px; line-height: 1.7; }
-  a.back { display: block; text-align: center; margin-top: 14px; color: #a5b4fc; font-size: 13px; }
+  .item img { width: 104px; aspect-ratio: 16/9; object-fit: cover; border-radius: 9px; flex: none; background: #000; }
+  .item .meta { min-width: 0; flex: 1; }
+  .item .vid { font-size: 13px; color: #aaa; word-break: break-all; }
+  .item .now { font-size: 12px; color: #ff5c7a; font-weight: 800; }
+  .del { background: none; color: #888; padding: 8px 10px; font-size: 16px; }
+  .empty { color: #888; font-size: 13px; }
+  .note { color: #777; font-size: 11.5px; line-height: 1.7; margin-top: 22px; }
+  a { color: #6ea8ff; }
 </style>
 </head>
 <body>
 <main class="app">
-  <h1>📷 顔面偏差値診断</h1>
-  <p class="subtitle">あなたの顔をお楽しみ偏差値で診断します</p>
-  <div class="privacy">🔒 写真と名前はこの端末の中だけで処理され、<br>外部に送信・保存されることはありません。</div>
+  <header>
+    <div class="logo">▶</div>
+    <div>
+      <h1>YouTubeを見る</h1>
+      <p class="sub">rioweb.devs.dev — 動画リンクを貼るだけで再生</p>
+    </div>
+  </header>
 
-  <label for="nameInput">あなたの名前を入力</label>
-  <input type="text" id="nameInput" maxlength="20" placeholder="名前" autocomplete="off">
-
-  <label>顔写真を選んでください</label>
-  <div class="photo-box" id="photoBox">
-    <div class="icon">🤳</div>
-    <div class="hint">タップして写真を選ぶ<br>（カメラ撮影も選べます）</div>
-  </div>
-  <input type="file" id="fileInput" accept="image/*" hidden>
-  <div class="row">
-    <button class="sub-btn" id="cameraBtn" type="button">📸 カメラを起動</button>
-    <button class="sub-btn" id="shootBtn" type="button" disabled style="opacity:.45">撮影する</button>
+  <div class="player-wrap" id="playerWrap">
+    <div class="placeholder" id="placeholder">
+      <div class="big">📺</div>
+      <p>見たい動画のリンクを下に貼って<br>「再生」を押してください</p>
+    </div>
   </div>
 
-  <button class="main-btn" id="diagnoseBtn" type="button" disabled>診断する</button>
+  <div class="bar">
+    <input type="text" id="urlInput" placeholder="YouTubeのリンク、または検索ワード" autocomplete="off" enterkeyhint="go">
+    <button class="play-btn" id="playBtn" type="button">再生</button>
+  </div>
   <div class="error" id="errorBox"></div>
 
-  <section class="result" id="resultBox">
-    <div class="result-card">
-      <div class="user-name" id="resultName"></div>
-      <div class="score-label">顔面偏差値</div>
-      <div class="score-value" id="resultScore">--</div>
-      <div class="score-rank" id="resultRank"></div>
-      <div class="comment" id="resultComment"></div>
-    </div>
-    <div class="metrics" id="metricsBox"></div>
-    <button class="main-btn" id="againBtn" type="button">もう一度診断する</button>
-  </section>
+  <div class="chips" id="chips"></div>
 
-  <p class="note">※ この診断はエンターテインメントです。スコアは写真の特徴から生成されるお楽しみ数値で、実際の容姿を評価するものではありません。</p>
+  <h2>最近見た動画</h2>
+  <div class="list" id="historyList"></div>
+
+  <p class="note">
+    検索ワードを入れて「再生」を押すと、YouTubeの検索結果が新しいタブで開きます。見たい動画を開いてリンクをコピーし、ここに貼ればこのページで再生できます。
+    埋め込みが禁止されている動画は、YouTube側の制限でここでは再生できない場合があります。
+  </p>
 </main>
 
 <script>
 (function () {
   "use strict";
-  var METRIC_NAMES = ["輪郭", "目", "鼻", "口元", "肌", "バランス"];
-  var RANKS = [
-    [80, "超絶美形", "芸能人レベルの顔面偏差値です。街を歩けば振り返られること間違いなし！"],
-    [72, "かなりの美形", "平均を大きく上回る美しいバランス。自信を持っていい顔です。"],
-    [65, "美形寄り", "整った顔立ちで好印象。写真映えしやすいタイプです。"],
-    [58, "平均より上", "バランスが良く、親しみやすい魅力があります。"],
-    [50, "平均的", "標準的なバランス。清潔感が何よりの武器になります。"],
-    [42, "平均より下", "平均には少し届かないものの、味のある個性的な顔立ちです。"],
-    [35, "個性派", "数字には出にくいタイプ。写真の角度で化ける可能性を秘めています。"],
-    [0, "オンリーワン", "唯一無二の顔。世界に一人しかいない時点で貴重です。"]
-  ];
-
-  var nameInput = document.getElementById("nameInput");
-  var photoBox = document.getElementById("photoBox");
-  var fileInput = document.getElementById("fileInput");
-  var cameraBtn = document.getElementById("cameraBtn");
-  var shootBtn = document.getElementById("shootBtn");
-  var diagnoseBtn = document.getElementById("diagnoseBtn");
+  var KEY = "rioweb-youtube-history-v1";
+  var playerWrap = document.getElementById("playerWrap");
+  var placeholder = document.getElementById("placeholder");
+  var urlInput = document.getElementById("urlInput");
+  var playBtn = document.getElementById("playBtn");
   var errorBox = document.getElementById("errorBox");
-  var resultBox = document.getElementById("resultBox");
+  var historyList = document.getElementById("historyList");
+  var currentId = null;
 
-  var imageDataUrl = null;
-  var stream = null;
-  var videoEl = null;
+  var history = [];
+  try { history = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { history = []; }
+  if (!Array.isArray(history)) history = [];
+
+  function saveHistory() {
+    try { localStorage.setItem(KEY, JSON.stringify(history.slice(0, 20))); } catch (e) {}
+  }
 
   function showError(msg) {
     errorBox.textContent = msg;
     errorBox.style.display = msg ? "block" : "none";
   }
 
-  function setImage(dataUrl) {
-    imageDataUrl = dataUrl;
-    stopCamera();
-    photoBox.innerHTML = "";
-    var img = document.createElement("img");
-    img.src = dataUrl;
-    img.alt = "選んだ写真";
-    photoBox.appendChild(img);
-    diagnoseBtn.disabled = false;
-    showError("");
-  }
-
-  photoBox.addEventListener("click", function () {
-    if (!stream) fileInput.click();
-  });
-
-  fileInput.addEventListener("change", function () {
-    var file = fileInput.files && fileInput.files[0];
-    if (!file) return;
-    var reader = new FileReader();
-    reader.onload = function () { setImage(reader.result); };
-    reader.onerror = function () { showError("写真を読み込めませんでした。別の写真で試してください。"); };
-    reader.readAsDataURL(file);
-  });
-
-  function stopCamera() {
-    if (stream) {
-      stream.getTracks().forEach(function (t) { t.stop(); });
-      stream = null;
+  // URLやIDから動画IDと再生リストIDを取り出す
+  function parseInput(text) {
+    text = (text || "").trim();
+    if (!text) return null;
+    if (/^[A-Za-z0-9_-]{11}$/.test(text)) return { id: text };
+    var url;
+    try { url = new URL(text.indexOf("http") === 0 ? text : "https://" + text); }
+    catch (e) { return null; }
+    var host = url.hostname.replace(/^www\.|^m\.|^music\./, "");
+    if (host === "youtu.be") {
+      var shortId = url.pathname.split("/")[1] || "";
+      if (/^[A-Za-z0-9_-]{11}$/.test(shortId)) {
+        return { id: shortId, list: url.searchParams.get("list") || null, start: startSeconds(url) };
+      }
+      return null;
     }
-    shootBtn.disabled = true;
-    shootBtn.style.opacity = ".45";
-    cameraBtn.textContent = "📸 カメラを起動";
+    if (host === "youtube.com" || host === "youtube-nocookie.com") {
+      var v = url.searchParams.get("v");
+      var parts = url.pathname.split("/").filter(Boolean);
+      var id = null;
+      if (v && /^[A-Za-z0-9_-]{11}$/.test(v)) id = v;
+      else if ((parts[0] === "shorts" || parts[0] === "live" || parts[0] === "embed" || parts[0] === "v") &&
+               parts[1] && /^[A-Za-z0-9_-]{11}$/.test(parts[1])) id = parts[1];
+      var list = url.searchParams.get("list");
+      if (id || list) return { id: id, list: list, start: startSeconds(url) };
+    }
+    return null;
   }
 
-  cameraBtn.addEventListener("click", function () {
-    if (stream) { stopCamera(); return; }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      showError("このブラウザではカメラを起動できません。写真選択から撮影してください。");
+  function startSeconds(url) {
+    var t = url.searchParams.get("t") || url.searchParams.get("start");
+    if (!t) return null;
+    if (/^\d+$/.test(t)) return parseInt(t, 10);
+    var m = t.match(/(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?/);
+    if (!m) return null;
+    return (parseInt(m[1] || 0, 10) * 3600) + (parseInt(m[2] || 0, 10) * 60) + parseInt(m[3] || 0, 10);
+  }
+
+  function play(parsed, pushHistory) {
+    if (!parsed || (!parsed.id && !parsed.list)) return false;
+    var src;
+    if (parsed.id) {
+      src = "https://www.youtube-nocookie.com/embed/" + parsed.id + "?autoplay=1&rel=0";
+      if (parsed.list) src += "&list=" + encodeURIComponent(parsed.list);
+      if (parsed.start) src += "&start=" + parsed.start;
+    } else {
+      src = "https://www.youtube-nocookie.com/embed/videoseries?list=" +
+            encodeURIComponent(parsed.list) + "&autoplay=1&rel=0";
+    }
+    playerWrap.innerHTML = "";
+    var iframe = document.createElement("iframe");
+    iframe.src = src;
+    iframe.title = "YouTube video player";
+    iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+    iframe.allowFullscreen = true;
+    iframe.referrerPolicy = "strict-origin-when-cross-origin";
+    playerWrap.appendChild(iframe);
+    currentId = parsed.id;
+    showError("");
+    if (pushHistory && parsed.id) {
+      history = history.filter(function (h) { return h.id !== parsed.id; });
+      history.unshift({ id: parsed.id, list: parsed.list || null, at: Date.now() });
+      history = history.slice(0, 20);
+      saveHistory();
+    }
+    renderHistory();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return true;
+  }
+
+  function submit() {
+    var text = urlInput.value.trim();
+    if (!text) { showError("動画リンクか検索ワードを入れてください。"); urlInput.focus(); return; }
+    var parsed = parseInput(text);
+    if (parsed) {
+      play(parsed, true);
+      urlInput.value = "";
+    } else if (/youtube|youtu\.be/i.test(text)) {
+      showError("このリンクからは動画を読み取れませんでした。動画ページのリンクをそのまま貼ってください。");
+    } else {
+      window.open("https://www.youtube.com/results?search_query=" + encodeURIComponent(text), "_blank", "noopener");
+      showError("YouTubeの検索結果を新しいタブで開きました。見たい動画のリンクをコピーして、ここに貼ってください。");
+    }
+  }
+
+  playBtn.addEventListener("click", submit);
+  urlInput.addEventListener("keydown", function (e) { if (e.key === "Enter") submit(); });
+
+  var CATEGORIES = ["音楽", "ゲーム実況", "アニメ", "ニュース", "スポーツ", "料理", "旅行", "勉強"];
+  var chips = document.getElementById("chips");
+  CATEGORIES.forEach(function (word) {
+    var b = document.createElement("button");
+    b.className = "chip";
+    b.type = "button";
+    b.textContent = word;
+    b.addEventListener("click", function () {
+      window.open("https://www.youtube.com/results?search_query=" + encodeURIComponent(word), "_blank", "noopener");
+    });
+    chips.appendChild(b);
+  });
+
+  function renderHistory() {
+    historyList.innerHTML = "";
+    if (!history.length) {
+      var p = document.createElement("p");
+      p.className = "empty";
+      p.textContent = "まだありません。動画を再生するとここに残ります。";
+      historyList.appendChild(p);
       return;
     }
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false })
-      .then(function (s) {
-        stream = s;
-        photoBox.innerHTML = "";
-        videoEl = document.createElement("video");
-        videoEl.autoplay = true;
-        videoEl.playsInline = true;
-        videoEl.muted = true;
-        videoEl.srcObject = s;
-        photoBox.appendChild(videoEl);
-        shootBtn.disabled = false;
-        shootBtn.style.opacity = "1";
-        cameraBtn.textContent = "カメラを止める";
-        showError("");
-      })
-      .catch(function () {
-        showError("カメラを使えませんでした。カメラの許可を確認するか、写真選択から撮影してください。");
+    history.forEach(function (h) {
+      var row = document.createElement("div");
+      row.className = "item";
+      var img = document.createElement("img");
+      img.src = "https://i.ytimg.com/vi/" + h.id + "/hqdefault.jpg";
+      img.alt = "";
+      img.loading = "lazy";
+      var meta = document.createElement("div");
+      meta.className = "meta";
+      if (h.id === currentId) {
+        var now = document.createElement("div");
+        now.className = "now";
+        now.textContent = "▶ 再生中";
+        meta.appendChild(now);
+      }
+      var vid = document.createElement("div");
+      vid.className = "vid";
+      vid.textContent = "youtube.com/watch?v=" + h.id;
+      meta.appendChild(vid);
+      var del = document.createElement("button");
+      del.className = "del";
+      del.type = "button";
+      del.textContent = "✕";
+      del.setAttribute("aria-label", "履歴から消す");
+      del.addEventListener("click", function (e) {
+        e.stopPropagation();
+        history = history.filter(function (x) { return x.id !== h.id; });
+        saveHistory();
+        renderHistory();
       });
-  });
-
-  shootBtn.addEventListener("click", function () {
-    if (!stream || !videoEl || !videoEl.videoWidth) return;
-    var canvas = document.createElement("canvas");
-    canvas.width = videoEl.videoWidth;
-    canvas.height = videoEl.videoHeight;
-    canvas.getContext("2d").drawImage(videoEl, 0, 0);
-    setImage(canvas.toDataURL("image/jpeg", 0.9));
-  });
-
-  // 写真のピクセルから再現性のある疑似乱数シードを作る（外部送信なし）
-  function seedFromImage(dataUrl, name) {
-    return new Promise(function (resolve) {
-      var img = new Image();
-      img.onload = function () {
-        var size = 48;
-        var canvas = document.createElement("canvas");
-        canvas.width = size; canvas.height = size;
-        var ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, size, size);
-        var data;
-        try { data = ctx.getImageData(0, 0, size, size).data; }
-        catch (e) { data = new Uint8ClampedArray(size * size * 4); }
-        var hash = 2166136261;
-        for (var i = 0; i < data.length; i += 7) {
-          hash ^= data[i];
-          hash = Math.imul(hash, 16777619);
-        }
-        for (var j = 0; j < name.length; j++) {
-          hash ^= name.charCodeAt(j);
-          hash = Math.imul(hash, 16777619);
-        }
-        resolve(hash >>> 0);
-      };
-      img.onerror = function () { resolve(123456789); };
-      img.src = dataUrl;
+      row.appendChild(img);
+      row.appendChild(meta);
+      row.appendChild(del);
+      row.addEventListener("click", function () { play({ id: h.id, list: h.list }, true); });
+      historyList.appendChild(row);
     });
   }
 
-  function mulberry32(seed) {
-    return function () {
-      seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
-      var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-
-  function gauss(rng, mean, sd) {
-    var u = 0, v = 0;
-    while (u === 0) u = rng();
-    while (v === 0) v = rng();
-    return mean + sd * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
-  }
-
-  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, Math.round(v))); }
-
-  diagnoseBtn.addEventListener("click", function () {
-    var name = nameInput.value.trim();
-    if (!name) { showError("名前を入力してください。"); nameInput.focus(); return; }
-    if (!imageDataUrl) { showError("先に写真を選んでください。"); return; }
-    showError("");
-    diagnoseBtn.disabled = true;
-    diagnoseBtn.textContent = "顔を分析しています...";
-
-    seedFromImage(imageDataUrl, name).then(function (seed) {
-      setTimeout(function () {
-        var rng = mulberry32(seed);
-        var total = clamp(gauss(rng, 60, 12), 30, 95);
-        var metrics = METRIC_NAMES.map(function (n) {
-          return [n, clamp(total + gauss(rng, 0, 10), 20, 100)];
-        });
-        var rank = RANKS.filter(function (r) { return total >= r[0]; })[0];
-
-        document.getElementById("resultName").textContent = name + " さん";
-        document.getElementById("resultScore").textContent = total;
-        document.getElementById("resultRank").textContent = rank[1];
-        document.getElementById("resultComment").textContent = rank[2];
-
-        var box = document.getElementById("metricsBox");
-        box.innerHTML = "";
-        metrics.forEach(function (m) {
-          var wrap = document.createElement("div");
-          var label = document.createElement("div");
-          label.className = "metric-name";
-          label.innerHTML = "<span></span><span></span>";
-          label.children[0].textContent = m[0];
-          label.children[1].textContent = m[1];
-          var bar = document.createElement("div");
-          bar.className = "bar";
-          var fill = document.createElement("div");
-          fill.className = "fill";
-          bar.appendChild(fill);
-          wrap.appendChild(label);
-          wrap.appendChild(bar);
-          box.appendChild(wrap);
-          requestAnimationFrame(function () { fill.style.width = m[1] + "%"; });
-        });
-
-        resultBox.style.display = "block";
-        diagnoseBtn.disabled = false;
-        diagnoseBtn.textContent = "診断する";
-        resultBox.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 700);
-    });
-  });
-
-  document.getElementById("againBtn").addEventListener("click", function () {
-    resultBox.style.display = "none";
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  });
+  renderHistory();
 })();
 </script>
 </body>
